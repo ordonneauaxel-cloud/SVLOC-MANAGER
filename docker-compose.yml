@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: svloc-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: svloc
+      POSTGRES_PASSWORD: svloc
+      POSTGRES_DB: svloc_manager
+    ports:
+      - "5432:5432"
+    volumes:
+      - svloc_pgdata:/var/lib/postgresql/data
+
+volumes:
+  svloc_pgdata:

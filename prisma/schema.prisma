@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------
+// Enums
+// -----------------------------
+
+enum MachineStatus {
+  DISPONIBLE
+  RESERVEE
+  LOUEE
+  ATELIER
+}
+
+enum MachineCategory {
+  TELESCOPIQUE
+  MINI_PELLE
+  PELLE
+  CHARGEUSE
+  DUMPER
+  COMPACTEUR
+  NACELLE
+  CAMION_BENNE
+  CAMION_NACELLE
+  COMPRESSEUR
+  SSV
+  QUAD
+  TONDEUSE_AUTOPORTEE
+  TONDEUSE_DEBROUSSAILLEUSE
+  PETIT_MATERIEL
+  ACCESSOIRE
+}
+
+enum QuoteStatus {
+  BROUILLON
+  ENVOYE
+  ACCEPTE
+  REFUSE
+}
+
+enum InvoiceStatus {
+  BROUILLON
+  ENVOYEE
+  PAYEE
+  EN_RETARD
+}
+
+enum RentalStatus {
+  EN_COURS
+  TERMINEE
+  ANNULEE
+}
+
+enum MaintenanceType {
+  ENTRETIEN
+  VGP
+  REPARATION
+}
+
+// -----------------------------
+// Models
+// -----------------------------
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Machine {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  category  MachineCategory
+  brand     String
+  model     String
+  serialNumber String?
+  plate     String?
+  year      Int?
+  hours     Int      @default(0)
+  status    MachineStatus @default(DISPONIBLE)
+
+  purchasePrice   Decimal @default(0) @db.Decimal(10, 2)
+  dailyRate       Decimal @default(0) @db.Decimal(10, 2)
+  weeklyRate      Decimal @default(0) @db.Decimal(10, 2)
+  monthlyRate     Decimal @default(0) @db.Decimal(10, 2)
+
+  nextVgp         DateTime?
+  nextMaintenance DateTime?
+
+  active    Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotes       Quote[]
+  invoices     Invoice[]
+  rentals      Rental[]
+  financings   Financing[]
+  maintenances Maintenance[]
+  damages      Damage[]
+
+  @@map("machines")
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  company   String
+  contactName String?
+  phone     String?
+  email     String?
+  address   String?
+  postalCode String?
+  city      String?
+  siret     String?
+  vatNumber String?
+
+  defaultDiscount Decimal @default(0) @db.Decimal(5, 2)
+  paymentTermDays Int     @default(30)
+
+  active    Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quotes   Quote[]
+  invoices Invoice[]
+  rentals  Rental[]
+
+  @@map("clients")
+}
+
+model Quote {
+  id        String   @id @default(cuid())
+  reference String   @unique
+  status    QuoteStatus @default(BROUILLON)
+  amountHt  Decimal  @default(0) @db.Decimal(10, 2)
+
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id])
+
+  machineId String?
+  machine   Machine? @relation(fields: [machineId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("quotes")
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  reference String   @unique
+  status    InvoiceStatus @default(BROUILLON)
+  amountHt  Decimal  @default(0) @db.Decimal(10, 2)
+  dueDate   DateTime?
+
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id])
+
+  machineId String?
+  machine   Machine? @relation(fields: [machineId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("invoices")
+}
+
+model Rental {
+  id        String   @id @default(cuid())
+  status    RentalStatus @default(EN_COURS)
+  startDate DateTime
+  endDate   DateTime?
+
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id])
+
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("rentals")
+}
+
+model Financing {
+  id        String   @id @default(cuid())
+  provider  String?
+  monthlyPayment Decimal @default(0) @db.Decimal(10, 2)
+  startDate DateTime?
+  endDate   DateTime?
+
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("financings")
+}
+
+model Maintenance {
+  id        String   @id @default(cuid())
+  type      MaintenanceType
+  description String?
+  cost      Decimal  @default(0) @db.Decimal(10, 2)
+  date      DateTime @default(now())
+
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("maintenances")
+}
+
+model Damage {
+  id        String   @id @default(cuid())
+  description String
+  cost      Decimal  @default(0) @db.Decimal(10, 2)
+  date      DateTime @default(now())
+  resolved  Boolean  @default(false)
+
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("damages")
+}
